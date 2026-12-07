@@ -982,6 +982,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "ml-dsa"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6f6d49c3f3f0e10e18ca975ffda66f8da0ec36521c1d911adcbc521bf0743f5c"
+dependencies = [
+ "crypto-common",
+ "ctutils",
+ "hybrid-array",
+ "module-lattice",
+ "pkcs8",
+ "shake",
+ "signature",
+ "zeroize",
+]
+
+[[package]]
 name = "ml-kem"
 version = "0.3.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1648,12 +1664,15 @@ name = "sponge-cursor"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3a0219bd7d979d58245a4f41f695e1ac9f8befdffadd7f61f1bae9e39abc6620"
+dependencies = [
+ "zeroize",
+]
 
 [[package]]
 name = "ssh-cipher"
-version = "0.3.0"
+version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d801accda99469cde6d73da741422610fdf6508a72d9a69d1b55cb241c720597"
+checksum = "42f7ada35b05fb4161cf275217828f28a54a3969e6b9abcac53a7d2c3c2a3e19"
 dependencies = [
  "aead",
  "aes",
@@ -1663,7 +1682,7 @@ dependencies = [
  "ctutils",
  "des",
  "poly1305",
- "ssh-encoding",
+ "ssh-encoding 0.4.1",
  "zeroize",
 ]
 
@@ -1675,6 +1694,18 @@ checksum = "7b54d0ed0498daf3f78d82e00e28c8eec9d75a067c4cfbcc7a0f7d0f4077749e"
 dependencies = [
  "base64ct",
  "crypto-bigint",
+ "pem-rfc7468",
+ "zeroize",
+]
+
+[[package]]
+name = "ssh-encoding"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "19ad4cd75a291e8d11849c57006442be90b7c871e2c0e7ea69ccadd5c44adc3b"
+dependencies = [
+ "base64ct",
+ "crypto-bigint",
  "ctutils",
  "digest",
  "pem-rfc7468",
@@ -1683,14 +1714,15 @@ dependencies = [
 
 [[package]]
 name = "ssh-key"
-version = "0.7.0-rc.12"
+version = "0.7.0-rc.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0701b552e6bd8f13a6e07bde25307c32d7daad80a79b65832d110c0416e7b638"
+checksum = "2ab2552014ed24ac5428e40ff546eb8eab78bd5107899295de1811fde40823da"
 dependencies = [
  "bcrypt-pbkdf",
  "ctutils",
  "dsa",
  "ed25519-dalek",
+ "ml-dsa",
  "p256",
  "p384",
  "p521",
@@ -1701,7 +1733,7 @@ dependencies = [
  "sha2",
  "signature",
  "ssh-cipher",
- "ssh-encoding",
+ "ssh-encoding 0.4.1",
  "zeroize",
 ]
 
@@ -1783,7 +1815,7 @@ dependencies = [
  "sha1",
  "sha2",
  "signature",
- "ssh-encoding",
+ "ssh-encoding 0.3.0",
  "ssh-key",
  "subtle",
  "tempfile",
@@ -1812,7 +1844,7 @@ version = "0.2.0"
 dependencies = [
  "bytes",
  "libc",
- "ssh-encoding",
+ "ssh-encoding 0.3.0",
  "windows-sys 0.61.2",
  "zeroize",
 ]
