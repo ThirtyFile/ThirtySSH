@@ -439,11 +439,7 @@ async fn check_rsa(socket: &std::path::Path, directory: &std::path::Path) {
         .find(|id| id.key_data().rsa().is_some())
         .unwrap();
     let key = identity.key_data().rsa().unwrap();
-    let public = rsa::PublicKey::new(
-        Uint::try_from(key.n()).unwrap(),
-        Uint::try_from(key.e()).unwrap(),
-    )
-    .unwrap();
+    let public = rsa::PublicKey::new(Uint::from(key.n()), Uint::from(key.e())).unwrap();
     for hash in [HashAlg::Sha256, HashAlg::Sha512] {
         let signature = client
             .sign(identity.credential(), Some(hash), DATA)
