@@ -18,6 +18,10 @@ follow [Semantic Versioning](https://semver.org/) once it reaches 1.0.
   `ssh-key` (was 16).
 - The Windows crates are at 0.101.
 
+### Fixed
+- The initialization vector of an encrypted legacy PEM key must consist of hex
+  digits. A plus sign in it was accepted before.
+
 ### Security
 - Require `p521` 0.14.1, which fixes RUSTSEC-2026-0662. ThirtySSH signs
   messages with SHA-512 and never signs a longer prehash, so keys used with it

@@ -3,7 +3,7 @@ use aes::{
     Aes128, Aes256,
     cipher::{BlockModeDecrypt, KeyIvInit, block_padding::Pkcs7},
 };
-use data_encoding::BASE64;
+use data_encoding::{BASE64, HEXLOWER_PERMISSIVE};
 use md5::{Digest, Md5};
 use std::io::{self, ErrorKind};
 use zeroize::Zeroizing;
@@ -74,14 +74,11 @@ pub(super) fn decode_legacy_pem(
 }
 
 fn decode_iv(hex: &str) -> io::Result<[u8; 16]> {
-    let mut iv = [0; 16];
-    if !hex.is_ascii() || hex.len() != 2 * iv.len() {
-        return Err(invalid("invalid legacy PEM initialization vector"));
-    }
-    for (index, byte) in iv.iter_mut().enumerate() {
-        *byte = u8::from_str_radix(&hex[2 * index..2 * index + 2], 16).map_err(encoding_error)?;
-    }
-    Ok(iv)
+    HEXLOWER_PERMISSIVE
+        .decode(hex.as_bytes())
+        .ok()
+        .and_then(|iv| iv.try_into().ok())
+        .ok_or_else(|| invalid("invalid legacy PEM initialization vector"))
 }
 
 fn decrypt(
@@ -139,4 +136,30 @@ fn decryption_failed() -> io::Error {
         ErrorKind::PermissionDenied,
         "could not decrypt legacy PEM key",
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn initialization_vector_is_sixteen_hex_bytes() {
+        let iv = *b"\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\xff";
+        for hex in [
+            "000102030405060708090a0b0c0d0eff",
+            "000102030405060708090A0B0C0D0EFF",
+        ] {
+            assert_eq!(decode_iv(hex).unwrap(), iv);
+        }
+        for hex in [
+            "",
+            "000102030405060708090a0b0c0d0e",
+            "000102030405060708090a0b0c0d0eff00",
+            // A sign is not a hex digit, although integer parsing accepts it.
+            "+00102030405060708090a0b0c0d0eff",
+            "000102030405060708090a0b0c0d0eé",
+        ] {
+            assert_eq!(decode_iv(hex).unwrap_err().kind(), ErrorKind::InvalidData);
+        }
+    }
 }
