@@ -12,7 +12,7 @@ use crate::{
     keys::{Algorithm, Certificate, HashAlg, Signature, key},
     wire::Reader,
 };
-use ssh_encoding::{Decode, Encode};
+use ssh_encoding::{Decode, Decoder, Encode};
 use std::io;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite};
 use zeroize::Zeroizing;
@@ -225,8 +225,9 @@ impl<S: AgentIo + Unpin> Client<S> {
             _ => return Err(Error::Protocol),
         };
         let mut reader = Reader::new(payload);
-        let mut blob = reader.string().map_err(protocol)?;
+        let blob = reader.string().map_err(protocol)?;
         reader.finish().map_err(protocol)?;
+        let mut blob = Decoder::from_bytes(blob).map_err(protocol)?;
         let signature = Signature::decode(&mut blob).map_err(protocol)?;
         let expected = match (&algorithm, signature.algorithm()) {
             (Algorithm::Rsa { .. }, Algorithm::Rsa { hash }) => {
@@ -234,7 +235,7 @@ impl<S: AgentIo + Unpin> Client<S> {
             }
             (key, signed) => *key == signed,
         };
-        if !blob.is_empty() || !expected {
+        if !blob.is_finished() || !expected {
             return Err(Error::Protocol);
         }
         Ok(signature)

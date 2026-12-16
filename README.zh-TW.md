@@ -33,7 +33,7 @@
 
 ```toml
 [dependencies]
-thirtyssh = "0.2"
+thirtyssh = "0.3"
 tokio = { version = "1", features = ["macros", "rt"] }
 ```
 

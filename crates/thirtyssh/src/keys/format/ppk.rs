@@ -311,8 +311,8 @@ fn unsigned<'a>(reader: &mut Reader<'a>) -> io::Result<&'a [u8]> {
 fn decode_private(public: &KeyData, reader: &mut Reader<'_>) -> io::Result<KeypairData> {
     match public {
         KeyData::Dsa(public) => {
-            let private = DsaPrivateKey::new(Mpint::from_positive_bytes(unsigned(reader)?))
-                .map_err(encoding_error)?;
+            let secret = Mpint::from_bytes(unsigned(reader)?).map_err(encoding_error)?;
+            let private = DsaPrivateKey::new(secret).map_err(encoding_error)?;
             let pair = DsaKeypair::new(public.clone(), private).map_err(encoding_error)?;
             validate_dsa_keypair(&pair)?;
             Ok(pair.into())
@@ -361,8 +361,8 @@ fn decode_private(public: &KeyData, reader: &mut Reader<'_>) -> io::Result<Keypa
             {
                 return Err(invalid("PPK RSA private key exceeds supported limits"));
             }
-            let from = Mpint::from_positive_bytes;
-            let private = RsaPrivateKey::new(from(d), from(coefficient), from(p), from(q))
+            let from = |value| Mpint::from_bytes(value).map_err(encoding_error);
+            let private = RsaPrivateKey::new(from(d)?, from(coefficient)?, from(p)?, from(q)?)
                 .map_err(encoding_error)?;
             let pair = RsaKeypair::new(public.clone(), private).map_err(encoding_error)?;
             let derived =
