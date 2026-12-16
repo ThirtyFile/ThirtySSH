@@ -11,7 +11,7 @@ use crate::{
     runtime::Instant,
     wire::Reader,
 };
-use ssh_encoding::{Decode, Encode};
+use ssh_encoding::{Decode, Decoder, Encode};
 use std::{str, sync::Arc, time::Duration};
 
 pub(super) enum Request<'a> {
@@ -125,9 +125,11 @@ impl Identity {
     }
 }
 
-fn parse_identity(mut payload: &[u8], constrained: bool) -> Result<Request<'_>, Error> {
-    let key = KeypairData::decode(&mut payload)?;
-    let mut reader = Reader::new(payload);
+fn parse_identity(payload: &[u8], constrained: bool) -> Result<Request<'_>, Error> {
+    let mut decoder = Decoder::from_bytes(payload)?;
+    let key = KeypairData::decode(&mut decoder)?;
+    // The comment and the constraints follow the key.
+    let mut reader = Reader::new(&payload[payload.len() - decoder.remaining_len()..]);
     let comment = str::from_utf8(reader.string().map_err(protocol)?).map_err(protocol)?;
     let mut confirm = false;
     let mut lifetime = None;

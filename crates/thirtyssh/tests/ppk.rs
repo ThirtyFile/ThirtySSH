@@ -8,6 +8,7 @@ use std::{fs, io::ErrorKind, path::Path, process::Command};
 use thirtyssh::{
     keys::{
         HashAlg, PrivateKey, PrivateKeyLimits, PrivateKeyReader, PublicKey,
+        ssh_encoding::Encode,
         ssh_key::{Mpint, private::Ed25519Keypair},
     },
     wire::Writer,
@@ -40,12 +41,8 @@ fn clear_ppk(key: &PublicKey, private: &[u8], comment: &str) -> String {
 fn ppk_checks_mac_before_keypair_and_accepts_canonical_seed_edge_cases() {
     for seed in [[0; 32], [0x80; 32]] {
         let fixture = PrivateKey::new(Ed25519Keypair::from_seed(&seed).into(), "fixture").unwrap();
-        let scalar = Mpint::from_positive_bytes(&seed);
-        let mut buf = [0u8; 38];
-        let mut writer = Writer::new(&mut buf);
-        writer.string(scalar.as_bytes()).unwrap();
-        let private = writer.written();
-        let file = clear_ppk(fixture.public_key(), private, "fixture");
+        let private = Mpint::from_bytes(&seed).unwrap().encode_vec().unwrap();
+        let file = clear_ppk(fixture.public_key(), &private, "fixture");
         for ending in ["\n", "\r\n", "\r"] {
             assert_eq!(
                 PrivateKeyReader::new()
@@ -60,7 +57,7 @@ fn ppk_checks_mac_before_keypair_and_accepts_canonical_seed_edge_cases() {
         assert!(error.to_string().contains("MAC"));
 
         let other = PrivateKey::new(Ed25519Keypair::from_seed(&[7; 32]).into(), "fixture").unwrap();
-        let wrong_key = clear_ppk(other.public_key(), private, "fixture");
+        let wrong_key = clear_ppk(other.public_key(), &private, "fixture");
         assert!(
             PrivateKeyReader::new()
                 .text(&wrong_key)
@@ -68,13 +65,14 @@ fn ppk_checks_mac_before_keypair_and_accepts_canonical_seed_edge_cases() {
                 .to_string()
                 .contains("keypair")
         );
-        let mut extra = private.to_vec();
+        let mut extra = private.clone();
         extra.push(0);
         assert!(
             PrivateKeyReader::new()
                 .text(&clear_ppk(fixture.public_key(), &extra, "fixture"))
                 .is_err()
         );
+        let mut buf = [0u8; 36];
         let mut raw = Writer::new(&mut buf);
         raw.string(&seed).unwrap();
         let file = clear_ppk(fixture.public_key(), raw.written(), "fixture");

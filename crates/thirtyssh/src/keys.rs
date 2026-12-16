@@ -266,12 +266,11 @@ pub(crate) fn sign(key: &PrivateKey, algorithm: &Algorithm, message: &[u8]) -> i
 fn rsa_private_key(key: &ssh_key::private::RsaKeypair) -> io::Result<rsa::PrivateKey> {
     let public = key.public();
     let private = key.private();
-    let uint = |value: &ssh_key::Mpint| Uint::try_from(value).map_err(io::Error::other);
     rsa::PrivateKey::from_components(
-        uint(public.n())?,
-        uint(public.e())?,
-        uint(private.d())?,
-        vec![uint(private.p())?, uint(private.q())?],
+        Uint::from(public.n()),
+        Uint::from(public.e()),
+        Uint::from(private.d()),
+        vec![Uint::from(private.p()), Uint::from(private.q())],
     )
     .map_err(io::Error::other)
 }
@@ -376,10 +375,7 @@ fn verify_rsa(
     if signature.is_empty() || signature.len() > width || width > MAX_RSA_BITS / 8 {
         return Err(invalid("invalid SSH RSA signature length"));
     }
-    let uint = |value: &ssh_key::Mpint| {
-        Uint::try_from(value).map_err(|error| io::Error::new(ErrorKind::InvalidData, error))
-    };
-    let key = rsa::PublicKey::new(uint(key.n())?, uint(key.e())?)
+    let key = rsa::PublicKey::new(Uint::from(key.n()), Uint::from(key.e()))
         .map_err(|error| io::Error::new(ErrorKind::InvalidData, error))?;
     // RFC 8332 permits a shorter encoding when leading zero octets were omitted.
     let mut padded = vec![0; width];
@@ -477,7 +473,7 @@ mod no_rsa_tests {
     #[test]
     fn rsa_wire_keys_parse_without_enabling_local_proofs() {
         // Small textbook RSA key used only for serialization and rejection checks.
-        let mpint = |value: u16| Mpint::from_positive_bytes(&value.to_be_bytes());
+        let mpint = |value: u16| Mpint::from_bytes(&value.to_be_bytes()).unwrap();
         let public = RsaPublicKey::new(mpint(17), mpint(3233)).unwrap();
         let private = RsaPrivateKey::new(mpint(2753), mpint(38), mpint(61), mpint(53)).unwrap();
         let pair = RsaKeypair::new(public, private).unwrap();

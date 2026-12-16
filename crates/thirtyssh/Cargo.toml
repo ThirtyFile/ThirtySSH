@@ -52,7 +52,7 @@ md-5 = { version = "0.11", default-features = false, features = ["zeroize"] }
 ml-kem = { version = "0.3.4", default-features = false, features = ["alloc", "hazmat", "zeroize"] }
 p256 = { version = "0.14", default-features = false, features = ["alloc", "ecdh", "pkcs8"] }
 p384 = { version = "0.14", default-features = false, features = ["alloc", "ecdh", "pkcs8"] }
-p521 = { version = "0.14", default-features = false, features = ["alloc", "ecdh", "pkcs8"] }
+p521 = { version = "0.14.1", default-features = false, features = ["alloc", "ecdh", "pkcs8"] }
 pem-rfc7468 = "1"
 pkcs1 = { version = "0.8", features = ["alloc"], optional = true }
 pkcs5 = "0.8"
@@ -64,9 +64,9 @@ sha1 = { version = "0.11", features = ["oid", "zeroize"] }
 sha2 = { workspace = true, features = ["oid", "zeroize"] }
 signature = "3"
 ssh-encoding = { workspace = true, features = ["bigint"] }
-ssh-key = { version = "=0.7.0-rc.12", default-features = false, features = ["ed25519", "encryption", "p256", "p384", "p521", "std"] }
+ssh-key = { version = "0.7", default-features = false, features = ["ed25519", "encryption", "p256", "p384", "p521", "std"] }
 subtle = "2"
-thirtyssh-secretbuf = { path = "../secretbuf", version = "0.2.0", features = ["ssh-encoding"] }
+thirtyssh-secretbuf = { path = "../secretbuf", version = "0.3.0", features = ["ssh-encoding"] }
 tokio = { workspace = true, features = ["io-util", "macros", "rt", "sync", "time"] }
 zeroize = { workspace = true }
 
@@ -82,7 +82,7 @@ web-time = "1.1"
 
 [target.'cfg(windows)'.dependencies]
 aws-lc-rs = { version = "1.19", optional = true, features = ["prebuilt-nasm"] }
-pageant = { package = "thirtyssh-pageant", path = "../pageant", version = "0.2.0" }
+pageant = { package = "thirtyssh-pageant", path = "../pageant", version = "0.3.0" }
 
 [target."cfg(any(unix, windows))".dependencies]
 tempfile = "3"

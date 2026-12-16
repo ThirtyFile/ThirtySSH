@@ -9,7 +9,7 @@ use thirtyssh::{
         Algorithm, Certificate, HashAlg, PrivateKey, PublicKey, Signature,
         agent::{AgentIo, Client, Constraint, Credential, Error, Identity},
         signature::{Signer, Verifier},
-        ssh_encoding::{Decode, Encode},
+        ssh_encoding::{Decode, Decoder, Encode},
         ssh_key::{
             certificate::{Builder, CertType},
             private::KeypairData,
@@ -101,10 +101,10 @@ async fn agent_management_encodes_keys_and_token_constraints_and_checks_replies(
             field(&mut suffix, b"policy");
             for expected in [17, 25] {
                 let packet = receive(&mut peer).await;
-                let mut wire = &packet[1..];
+                let mut wire = Decoder::from_bytes(&packet[1..]).unwrap();
                 assert_eq!(packet[0], expected);
                 assert!(KeypairData::decode(&mut wire).unwrap() == *key.key_data());
-                let mut reader = Reader::new(wire);
+                let mut reader = Reader::new(&packet[packet.len() - wire.remaining_len()..]);
                 assert_eq!(reader.string().unwrap(), b"fixture comment");
                 assert_eq!(
                     reader.remaining(),

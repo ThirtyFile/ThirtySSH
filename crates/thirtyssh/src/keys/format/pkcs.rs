@@ -227,14 +227,14 @@ fn rsa_keypair(key: pkcs1::RsaPrivateKeyRef<'_>) -> io::Result<RsaKeypair> {
     {
         return Err(invalid("SSH RSA private key exceeds supported limits"));
     }
-    let mpint = |value: UintRef<'_>| Mpint::from_positive_bytes(value.as_bytes());
-    let public = RsaPublicKey::new(mpint(key.public_exponent), mpint(key.modulus))
+    let mpint = |value: UintRef<'_>| Mpint::from_bytes(value.as_bytes()).map_err(encoding_error);
+    let public = RsaPublicKey::new(mpint(key.public_exponent)?, mpint(key.modulus)?)
         .map_err(encoding_error)?;
     let private = RsaPrivateKey::new(
-        mpint(key.private_exponent),
-        mpint(key.coefficient),
-        mpint(key.prime1),
-        mpint(key.prime2),
+        mpint(key.private_exponent)?,
+        mpint(key.coefficient)?,
+        mpint(key.prime1)?,
+        mpint(key.prime2)?,
     )
     .map_err(encoding_error)?;
     let pair = RsaKeypair::new(public, private).map_err(encoding_error)?;
@@ -386,10 +386,7 @@ pub(in super::super) fn rsa_pkcs1_der(
 ) -> io::Result<SecretDocument> {
     let (dp, dq, coefficient) = rsa_crt(backend)?;
     fn integer(value: &Mpint) -> io::Result<UintRef<'_>> {
-        let positive = value
-            .as_positive_bytes()
-            .ok_or_else(|| invalid("invalid RSA integer"))?;
-        UintRef::new(positive).map_err(encoding_error)
+        UintRef::new(value.as_bytes()).map_err(encoding_error)
     }
     let public = pair.public();
     let private = pair.private();

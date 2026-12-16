@@ -7,7 +7,7 @@ members = [
 resolver = "3"
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.89"
 license = "Apache-2.0"
@@ -27,7 +27,7 @@ bytes = "1"
 getrandom = "0.4"
 libc = "0.2"
 sha2 = "0.11"
-ssh-encoding = "0.3"
+ssh-encoding = "0.4"
 tokio = "1"
 zeroize = "1"
 

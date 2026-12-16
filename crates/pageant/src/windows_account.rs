@@ -34,7 +34,9 @@ pub(super) fn name() -> io::Result<OsString> {
     if size != 0 {
         let mut name = vec![0u8; size as usize];
         // SAFETY: `name` has the advertised capacity and lives for the call.
-        if unsafe { GetUserNameExA(NameUserPrincipal, Some(PSTR(name.as_mut_ptr())), &mut size) } {
+        if unsafe { GetUserNameExA(NameUserPrincipal, Some(PSTR(name.as_mut_ptr())), &mut size) }
+            != 0
+        {
             return component(&name, true);
         }
     }

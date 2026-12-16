@@ -262,7 +262,8 @@ fn decode_openssh_with_limits(
 /// not belong to their public half.
 pub(super) fn validate_keypair(key: &PrivateKey) -> io::Result<()> {
     if let Some(rsa) = key.key_data().rsa() {
-        let max = MAX_RSA_BITS / 8 + 1;
+        // `Mpint::as_bytes` is the magnitude, without the sign byte of the wire format.
+        let max = MAX_RSA_BITS / 8;
         let private = rsa.private();
         if rsa.public().key_size() as usize > MAX_RSA_BITS
             || rsa.public().e().as_bytes().len() > 5
@@ -292,15 +293,15 @@ pub(super) fn dsa_parameters(public: &DsaPublicKey) -> io::Result<[Uint; 4]> {
     // before doing modular arithmetic with values from the key file.
     if [public.p(), public.g(), public.y()]
         .iter()
-        .any(|n| n.as_bytes().len() > 129)
-        || public.q().as_bytes().len() > 21
+        .any(|n| n.as_bytes().len() > 128)
+        || public.q().as_bytes().len() > 20
     {
         return Err(invalid("SSH DSA key exceeds supported limits"));
     }
-    let p = Uint::try_from(public.p()).map_err(encoding_error)?;
-    let q = Uint::try_from(public.q()).map_err(encoding_error)?;
-    let g = Uint::try_from(public.g()).map_err(encoding_error)?;
-    let y = Uint::try_from(public.y()).map_err(encoding_error)?;
+    let p = Uint::from(public.p());
+    let q = Uint::from(public.q());
+    let g = Uint::from(public.g());
+    let y = Uint::from(public.y());
     let one = Uint::from(1u8);
     let p_bits = p.bit_width_vartime();
     if !(512..=1024).contains(&p_bits)
@@ -318,14 +319,10 @@ pub(super) fn dsa_parameters(public: &DsaPublicKey) -> io::Result<[Uint; 4]> {
 
 pub(super) fn validate_dsa_keypair(key: &DsaKeypair) -> io::Result<()> {
     let [p, q, g, y] = dsa_parameters(key.public())?;
-    if key.private().as_bytes().len() > 21 {
+    if key.private().as_bytes().len() > 20 {
         return Err(invalid("SSH DSA key exceeds supported limits"));
     }
-    let secret = key
-        .private()
-        .as_mpint()
-        .as_positive_bytes()
-        .ok_or_else(|| invalid("invalid SSH DSA exponent"))?;
+    let secret = key.private().as_mpint().as_bytes();
     let x = Zeroizing::new(Uint::from_be_slice(secret, 192).map_err(encoding_error)?);
     if *x == Uint::from(0u8) || *x >= q {
         return Err(invalid("invalid SSH DSA exponent"));
